@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador ICFES — Matemáticas (100 preguntas)</title>
+<style>
+  :root{
+    --ink:#12161F;
+    --panel:#1B212D;
+    --panel-2:#232B39;
+    --line:#31394A;
+    --text:#EDEBE2;
+    --text-dim:#9AA3B5;
+    --accent:#2E9E7C;
+    --accent-dim:#1F6E56;
+    --gold:#E8A33D;
+    --rose:#D9695F;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'IBM Plex Sans','Segoe UI',sans-serif;
+    background:var(--ink); color:var(--text);
+    min-height:100vh; padding:24px 16px 60px;
+  }
+  .wrap{max-width:780px; margin:0 auto;}
+  h1{font-family:'Space Grotesk','IBM Plex Sans',sans-serif; font-weight:600; font-size:22px; letter-spacing:-0.01em; margin:0 0 4px;}
+  .sub{color:var(--text-dim); font-size:13px; margin:0 0 20px;}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;}
+  .filter-btn{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text-dim);
+    font-size:12px; padding:6px 12px; border-radius:20px; cursor:pointer;
+  }
+  .filter-btn.active{background:var(--accent-dim); color:#EAF7F1; border-color:var(--accent);}
+  .dash{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:22px;}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px 10px; text-align:center;}
+  .stat .n{font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:600;}
+  .stat .l{font-size:11px; color:var(--text-dim); margin-top:2px; text-transform:uppercase; letter-spacing:.04em;}
+  .comp-bars{display:flex; flex-direction:column; gap:10px; margin-bottom:24px;}
+  .comp-row{display:flex; align-items:center; gap:10px;}
+  .comp-row .lbl{width:150px; font-size:12px; color:var(--text-dim); flex-shrink:0;}
+  .comp-track{flex:1; height:8px; background:var(--panel-2); border-radius:6px; overflow:hidden;}
+  .comp-fill{height:100%; border-radius:6px; transition:width .4s;}
+  .comp-pct{width:60px; text-align:right; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-dim);}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; position:relative;}
+  .card-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px;}
+  .tags{display:flex; gap:6px; flex-wrap:wrap;}
+  .tag{font-size:11px; padding:3px 9px; border-radius:20px; border:1px solid var(--line); color:var(--text-dim); background:var(--panel-2); white-space:nowrap;}
+  .timer{font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:600; color:var(--gold); min-width:44px; text-align:right;}
+  .timer.warn{color:var(--rose);}
+  .q-text{font-size:16px; line-height:1.55; margin:0 0 16px;}
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opt{text-align:left; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 14px; border-radius:8px; font-size:14px; cursor:pointer; line-height:1.4;}
+  .opt:hover{border-color:var(--accent-dim);}
+  .opt.correct{background:rgba(46,158,124,0.18); border-color:var(--accent);}
+  .opt.wrong{background:rgba(217,105,95,0.18); border-color:var(--rose);}
+  .opt:disabled{cursor:default;}
+  .feedback{margin-top:14px; padding:14px; border-radius:10px; font-size:13px; line-height:1.6; background:var(--panel-2); border-left:3px solid var(--gold); display:none;}
+  .feedback.show{display:block;}
+  .feedback b{color:var(--gold);}
+  .actions{display:flex; justify-content:space-between; margin-top:16px; gap:10px; align-items:center;}
+  .progress-txt{font-size:11px; color:var(--text-dim); font-family:'JetBrains Mono',monospace;}
+  button.next{background:var(--accent); color:#0D1712; border:none; padding:10px 18px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;}
+  button.next:disabled{opacity:.4; cursor:default;}
+  button.reset{background:none; border:1px solid var(--line); color:var(--text-dim); padding:10px 14px; border-radius:8px; font-size:12px; cursor:pointer;}
+  .empty{text-align:center; padding:30px 10px; color:var(--text-dim); font-size:13px;}
+  footer{text-align:center; margin-top:22px; font-size:11px; color:var(--text-dim);}
+  @media (max-width:520px){
+    .dash{grid-template-columns:repeat(2,1fr);}
+    .comp-row .lbl{width:110px; font-size:11px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Simulador ICFES — Matemáticas</h1>
+  <p class="sub">Banco de 100 preguntas. Tu progreso se guarda automáticamente y las que falles vuelven a aparecer.</p>
+
+  <div class="toolbar" id="topicFilters"></div>
+
+  <div class="dash">
+    <div class="stat"><div class="n" id="statTotal">0</div><div class="l">Respondidas</div></div>
+    <div class="stat"><div class="n" id="statAcc">0%</div><div class="l">Precisión</div></div>
+    <div class="stat"><div class="n" id="statStreak">0</div><div class="l">Racha actual</div></div>
+    <div class="stat"><div class="n" id="statAvgTime">0s</div><div class="l">Tiempo promedio</div></div>
+  </div>
+
+  <div class="comp-bars" id="compBars"></div>
+
+  <div class="card" id="card"></div>
+
+  <div style="text-align:center; margin-top:16px;">
+    <button class="reset" id="resetBtn">Reiniciar progreso guardado</button>
+  </div>
+  <footer>100 preguntas · cuadernillos Sigma y Omicron · generado para práctica personal</footer>
+</div>
+
+<script src="./questions.js"></script>
+<script>
+const BANK = QUESTIONS;
+const STORAGE_KEY = 'icfes_progress_v2';
+let state = { stats:{}, streak:0, total:0, correct:0, times:[], queue:[], missed:[] };
+let current = null, timerInt = null, elapsed = 0, answered = false;
+let activeTopic = 'Todos';
+
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+function pool(){ return activeTopic==='Todos' ? BANK : BANK.filter(q=>q.tema===activeTopic); }
+
+async function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ state = JSON.parse(raw); }
+  }catch(e){ /* sin progreso guardado aún, o localStorage no disponible */ }
+  if(!state.queue || state.queue.length===0){ state.queue = shuffle(pool().map(q=>q.id)); }
+  renderFilters();
+  render();
+}
+
+async function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e){ console.error('No se pudo guardar el progreso', e); }
+}
+
+function getStat(comp){
+  if(!state.stats[comp]) state.stats[comp] = {correct:0,total:0};
+  return state.stats[comp];
+}
+
+function renderFilters(){
+  const temas = ['Todos', ...new Set(BANK.map(q=>q.tema))];
+  const wrap = document.getElementById('topicFilters');
+  wrap.innerHTML = '';
+  temas.forEach(t=>{
+    const b = document.createElement('button');
+    b.className = 'filter-btn' + (t===activeTopic ? ' active' : '');
+    b.textContent = t;
+    b.addEventListener('click', ()=>{
+      activeTopic = t;
+      state.queue = shuffle(pool().map(q=>q.id));
+      renderFilters();
+      render();
+      saveState();
+    });
+    wrap.appendChild(b);
+  });
+}
+
+function updateDash(){
+  document.getElementById('statTotal').textContent = state.total;
+  document.getElementById('statAcc').textContent = state.total ? Math.round(100*state.correct/state.total)+'%' : '0%';
+  document.getElementById('statStreak').textContent = state.streak;
+  const avg = state.times.length ? Math.round(state.times.reduce((a,b)=>a+b,0)/state.times.length) : 0;
+  document.getElementById('statAvgTime').textContent = avg+'s';
+
+  const comps = ['Interpretación y representación','Formulación y ejecución','Argumentación'];
+  const colors = {'Interpretación y representación':'#2E9E7C','Formulación y ejecución':'#E8A33D','Argumentación':'#D9695F'};
+  const container = document.getElementById('compBars');
+  container.innerHTML = '';
+  comps.forEach(c=>{
+    const s = getStat(c);
+    const pct = s.total ? Math.round(100*s.correct/s.total) : 0;
+    const row = document.createElement('div');
+    row.className = 'comp-row';
+    row.innerHTML = `<div class="lbl">${c}</div><div class="comp-track"><div class="comp-fill" style="width:${pct}%;background:${colors[c]}"></div></div><div class="comp-pct">${pct}% (${s.total})</div>`;
+    container.appendChild(row);
+  });
+}
+
+function pickNext(){
+  const p = pool();
+  if(state.queue.length===0){
+    if(state.missed.length>0){ state.queue = shuffle(state.missed.filter(id=>p.some(q=>q.id===id))); state.missed = []; }
+    if(state.queue.length===0){ state.queue = shuffle(p.map(q=>q.id)); }
+  }
+  const id = state.queue.shift();
+  return BANK.find(q=>q.id===id) || p[0];
+}
+
+function render(){
+  updateDash();
+  current = pickNext();
+  answered = false;
+  elapsed = 0;
+  const card = document.getElementById('card');
+  if(!current){ card.innerHTML = '<div class="empty">Sin preguntas disponibles para este filtro.</div>'; return; }
+  const opts = current.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('');
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="tags"><span class="tag">${current.tema}</span><span class="tag">${current.comp}</span></div>
+      <div class="timer" id="timerEl">0s</div>
+    </div>
+    <p class="q-text">${current.text}</p>
+    <div class="opts" id="optsWrap">${opts}</div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions">
+      <span class="progress-txt">${state.total} respondidas en total</span>
+      <button class="next" id="nextBtn" disabled>Siguiente pregunta →</button>
+    </div>
+  `;
+  document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click', onAnswer));
+  document.getElementById('nextBtn').addEventListener('click', ()=>{ clearInterval(timerInt); render(); saveState(); });
+
+  clearInterval(timerInt);
+  timerInt = setInterval(()=>{
+    elapsed++;
+    const t = document.getElementById('timerEl');
+    if(t){ t.textContent = elapsed+'s'; t.classList.toggle('warn', elapsed>90); }
+  }, 1000);
+}
+
+function onAnswer(e){
+  if(answered) return;
+  answered = true;
+  clearInterval(timerInt);
+  const chosen = parseInt(e.currentTarget.dataset.i);
+  const isCorrect = chosen === current.correct;
+
+  document.querySelectorAll('.opt').forEach((b,i)=>{
+    b.disabled = true;
+    if(i===current.correct) b.classList.add('correct');
+    else if(i===chosen) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.classList.add('show');
+  fb.innerHTML = (isCorrect ? '<b>Correcto.</b> ' : '<b>No es esa.</b> ') + current.fb;
+
+  const s = getStat(current.comp);
+  s.total++; state.total++;
+  if(isCorrect){ s.correct++; state.correct++; state.streak++; }
+  else { state.streak = 0; if(!state.missed.includes(current.id)) state.missed.push(current.id); }
+  state.times.push(elapsed);
+  if(state.times.length>40) state.times.shift();
+
+  document.getElementById('nextBtn').disabled = false;
+  updateDash();
+  saveState();
+}
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  state = { stats:{}, streak:0, total:0, correct:0, times:[], queue:shuffle(pool().map(q=>q.id)), missed:[] };
+  await saveState();
+  render();
+});
+
+loadState();
+</script>
+</body>
+</html>
